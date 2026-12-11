@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL360 — SQL Server izleme ve hafif SIEM</title>
+<meta name="description" content="SQL360: SQL Server'ı ajan kurmadan, salt-okunur sorgularla izleyen; yedek, disk, job, Always On ve güvenlik olaylarını tek panelde gösteren platform.">
+<style>
+  :root { --bg:#eef1f7; --panel:#fff; --panel2:#f4f6fb; --border:rgba(28,40,66,.12); --text:#1b2432; --muted:#5a6576; --accent:#3b6cf0; --accent2:#7c53d8; --ok:#12996a; --warn:#c17d0c; --crit:#dc3b52; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131824; --panel:#1e2637; --panel2:#262f43; --border:rgba(148,163,194,.16); --text:#dfe5f0; --muted:#97a2b8; --accent:#6f95ff; --accent2:#a585f0; --ok:#35c98d; --warn:#f0ad4e; --crit:#f2606f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  a { color:var(--accent); }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 22px; }
+  header { padding:56px 0 40px; }
+  .logo { font-size:20px; font-weight:800; letter-spacing:.3px; }
+  .logo b { color:var(--accent); }
+  h1 { font-size:clamp(30px,5vw,46px); line-height:1.15; margin:26px 0 14px; letter-spacing:-.5px; }
+  h1 span { background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { font-size:19px; color:var(--muted); max-width:720px; margin:0 0 26px; }
+  .btn { display:inline-block; padding:11px 20px; border-radius:10px; font-weight:700; text-decoration:none; margin:0 10px 10px 0; }
+  .btn.p { background:var(--accent); color:#fff; }
+  .btn.s { border:1px solid var(--border); color:var(--text); background:var(--panel); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .chip { font-size:13px; font-weight:600; padding:5px 11px; border-radius:999px; background:var(--panel); border:1px solid var(--border); color:var(--muted); }
+  h2 { font-size:26px; margin:46px 0 6px; letter-spacing:-.3px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px 22px; }
+  .card h3 { margin:0 0 8px; font-size:17px; }
+  .card ul { margin:0; padding-left:18px; color:var(--muted); font-size:15px; }
+  .card li { margin:3px 0; }
+  .tag { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; }
+  ol.steps { counter-reset:s; list-style:none; padding:0; margin:0; }
+  ol.steps li { counter-increment:s; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px 20px 16px 62px; margin-bottom:12px; position:relative; }
+  ol.steps li::before { content:counter(s); position:absolute; left:18px; top:16px; width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; font-weight:800; display:grid; place-items:center; }
+  ol.steps b { display:block; }
+  ol.steps span { color:var(--muted); font-size:15px; }
+  code { background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:1px 6px; font:14px Consolas, "Cascadia Mono", monospace; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--border); border-radius:14px; overflow:hidden; font-size:15px; }
+  th, td { text-align:left; padding:11px 16px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background:var(--panel2); font-size:13px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
+  tr:last-child td { border-bottom:none; }
+  .note { border-left:4px solid var(--ok); background:var(--panel); border-radius:0 12px 12px 0; padding:14px 18px; margin:18px 0; color:var(--muted); }
+  footer { margin:56px 0 0; padding:26px 0 40px; border-top:1px solid var(--border); color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">SQL<b>360</b></div>
+    <h1>SQL Server'ı <span>tek panelden</span> izleyin</h1>
+    <p class="lead">SQL360, SQL Server'ları ajan kurmadan ve salt-okunur sorgularla 7/24 izler. Yedek, disk, job, Always On ve güvenlik olaylarını tek ekranda toplar; sorun büyümeden e-posta ve Telegram ile haber verir.</p>
+    <a class="btn p" href="#kurulum">Kurulum</a>
+    <a class="btn s" href="#ozellikler">Özellikler</a>
+    <div class="chips">
+      <span class="chip">Ajan gerekmez</span><span class="chip">Salt-okunur izleme</span><span class="chip">Windows servisi</span>
+      <span class="chip">Verisi SQL Server'da</span><span class="chip">İnternetsiz çalışır</span><span class="chip">Node.js + TypeScript</span>
+    </div>
+  </header>
+
+  <section id="ozellikler">
+    <h2>Özellikler</h2>
+    <p class="sub">Günlük DBA kontrolünü panele taşır.</p>
+    <div class="grid">
+      <div class="card"><h3><span class="tag" style="background:var(--accent)"></span>Sağlık ve performans</h3><ul>
+        <li>CPU, bellek, bekleme tipleri, oturumlar</li><li>En maliyetli sorgular ve darboğaz analizi</li><li>Blocking, uzun sorgular, deadlock geçmişi</li><li>Eksik, kullanılmayan ve parçalanmış indeksler</li></ul></div>
+      <div class="card"><h3><span class="tag" style="background:var(--ok)"></span>Yedek ve disk</h3><ul>
+        <li>Her veritabanı için son full ve log yedeği yaşı</li><li>Yedek zinciri ve log büyüme kontrolü</li><li>Disk dolma tarihi tahmini</li><li>DBCC CHECKDB yaşı ve bozuk sayfa takibi</li></ul></div>
+      <div class="card"><h3><span class="tag" style="background:var(--accent2)"></span>Always On</h3><ul>
+        <li>Replika sağlığı ve eşitleme kuyrukları</li><li>Failover geçmişi</li><li>Düğümler arası farklar: job, login, ayar</li><li>İkincil düğümde hata veren job'lar</li></ul></div>
+      <div class="card"><h3><span class="tag" style="background:var(--warn)"></span>SQL Agent job'ları</h3><ul>
+        <li>Hata veren her job için ayrı bildirim</li><li>Hata veren adımın mesajı</li><li>Uzun süredir kapalı duran zamanlanmış job'lar</li><li>Hiçbir düğümde çalışmayan işlerin tespiti</li></ul></div>
+      <div class="card"><h3><span class="tag" style="background:var(--crit)"></span>Güvenlik ve hafif SIEM</h3><ul>
+        <li>Başarısız giriş ve kaba kuvvet saldırısı tespiti</li><li>Yetki ve yapılandırma değişiklikleri</li><li>Olay ilişkilendirme ve CEF dışa aktarma</li><li>Hassas veri keşfi</li></ul></div>
+      <div class="card"><h3><span class="tag" style="background:var(--accent)"></span>Bildirim ve özet</h3><ul>
+        <li>E-posta, Telegram ve Teams</li><li>Her sabah bekleyen sorunlar özeti</li><li>Öz-kontrol: izleme sistemi kendini de denetler</li><li>İsteğe bağlı yapay zekâ yorumu ve T-SQL önerisi</li></ul></div>
+    </div>
+    <div class="note"><b style="color:var(--text)">İzleme salt-okunurdur.</b> SQL360 izlediği sunucuda kendiliğinden değişiklik yapmaz. Düzeltme gerektiğinde betiği üretir; çalıştırma kararı yöneticidedir.</div>
+  </section>
+
+  <section id="kurulum">
+    <h2>Kurulum</h2>
+    <p class="sub">Tek paket, tek dosya. Kurulum, güncelleme ve onarım aynı adımlarla yapılır.</p>
+    <ol class="steps">
+      <li><b>Paketi açın</b><span><code>SQL360.7z</code> dosyasını sunucuda herhangi bir klasöre açın.</span></li>
+      <li><b>Başlatın</b><span><code>SQL360\baslat.bat</code> dosyasına çift tıklayın ve yönetici iznini onaylayın. Çalışan eski servis durdurulur, program <code>C:\SQL360</code> altına kurulur, Windows servisi kaydedilir ve başlatılır.</span></li>
+      <li><b>Paneli açın</b><span>Tarayıcıda <code>http://sunucu-adi:8360</code> adresine gidin ve ilk girişten hemen sonra yönetici şifresini değiştirin.</span></li>
+      <li><b>Bağlantıları tanımlayın</b><span>Ayarlar → Sunucu Bağlantıları bölümünden izlenecek SQL Server'ları, Ayarlar → Veri Saklama bölümünden SQL360 veritabanını tanımlayın.</span></li>
+      <li><b>Bildirimleri açın</b><span>Ayarlar → Bildirimler bölümünde e-posta ve Telegram bilgilerini girin, "Şimdi gönder" ile deneyin.</span></li>
+    </ol>
+    <table>
+      <tr><th>Dosya</th><th>Ne yapar</th></tr>
+      <tr><td><code>baslat.bat</code></td><td>Önce çalışan SQL360 servislerini durdurur, sürüm aynı olsa bile programı yeniden kurar ve doğrular.</td></tr>
+      <tr><td><code>SQL360.cmd</code></td><td>Durumu kendisi belirler: ilk kurulum, güncelleme, onarım. Her şey güncelse yalnızca doğrular.</td></tr>
+      <tr><td><code>SQL360.cmd kaldir</code></td><td>Windows servisini kaldırır; dosyalara ve ayarlara dokunmaz.</td></tr>
+    </table>
+  </section>
+
+  <section id="gereksinimler">
+    <h2>Gereksinimler</h2>
+    <table>
+      <tr><th>Bileşen</th><th>Gereksinim</th></tr>
+      <tr><td>İşletim sistemi</td><td>Windows Server 2016 veya üstü, Windows 10/11</td></tr>
+      <tr><td>İzlenen sunucular</td><td>SQL Server 2016 veya üstü; Always On desteklenir</td></tr>
+      <tr><td>Veri deposu</td><td>Bir SQL Server üzerinde SQL360 veritabanı</td></tr>
+      <tr><td>Çalışma zamanı</td><td>Paketin içinde gelir; ayrıca Node.js kurmak gerekmez</td></tr>
+      <tr><td>Ağ</td><td>Panel için TCP 8360; izlenen sunuculara SQL bağlantısı</td></tr>
+    </table>
+  </section>
+
+  <footer>
+    SQL360 · SQL Server izleme ve hafif SIEM platformu
+  </footer>
+</div>
+</body>
+</html>
